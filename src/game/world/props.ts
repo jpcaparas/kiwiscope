@@ -20,6 +20,8 @@ export interface PropDef {
   fixed?: ReadonlyArray<readonly [number, number, number]>; // x, z, rotationY
   /** Scatter band (distance from the nest). */
   band?: readonly [number, number];
+  /** Merge this static vegetation into spatial render batches. */
+  batchVegetation?: true;
 }
 
 function pohutukawa(rng: Rng): THREE.Object3D {
@@ -225,10 +227,10 @@ function fenceSegment(rng: Rng): THREE.Object3D {
 }
 
 export const props = new Registry<PropDef>('prop')
-  .register('pohutukawa', { build: pohutukawa, collider: 1.0, count: 26, band: [22, 85] })
-  .register('ponga', { build: ponga, collider: 0.5, count: 34, band: [16, 88] })
-  .register('cabbageTree', { build: cabbageTree, collider: 0.4, count: 22, band: [14, 85] })
-  .register('flax', { build: flaxBush, collider: 0, count: 40, band: [10, 88] })
+  .register('pohutukawa', { build: pohutukawa, collider: 1.0, count: 26, band: [22, 85], batchVegetation: true })
+  .register('ponga', { build: ponga, collider: 0.5, count: 34, band: [16, 88], batchVegetation: true })
+  .register('cabbageTree', { build: cabbageTree, collider: 0.4, count: 22, band: [14, 85], batchVegetation: true })
+  .register('flax', { build: flaxBush, collider: 0, count: 40, band: [10, 88], batchVegetation: true })
   .register('sheep', { build: sheep, collider: 0.8, count: 14, band: [30, 80] })
   .register('fence', { build: fenceSegment, collider: 0, count: 12, band: [35, 80] })
   .register('kiwiSign', { build: kiwiSign, collider: 0.2, count: 6, band: [12, 40] })
