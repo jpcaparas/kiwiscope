@@ -6,6 +6,7 @@ import { props, type PropDef } from './props';
 import { grassTexture } from './textures';
 import { mat, mesh } from './materials';
 import { buildNest } from './nest';
+import { batchVegetation } from './vegetation';
 
 /** A circular obstacle the player can't walk through. */
 export interface Collider {
@@ -122,17 +123,20 @@ export class World {
   }
 
   private scatterProps(rng: Rng): void {
+    const vegetation = new THREE.Group();
     for (const def of props.values()) {
-      if (def.fixed) this.placeFixed(def);
-      else this.placeScattered(def, rng);
+      const parent = def.batchVegetation ? vegetation : this.scene;
+      if (def.fixed) this.placeFixed(def, parent);
+      else this.placeScattered(def, rng, parent);
     }
+    for (const batch of batchVegetation(vegetation)) this.scene.add(batch);
   }
 
-  private placeFixed(def: PropDef): void {
-    for (const [x, z, rot] of def.fixed ?? []) this.place(def, def.build(createRng(x * 31 + z)), x, z, rot);
+  private placeFixed(def: PropDef, parent: THREE.Object3D): void {
+    for (const [x, z, rot] of def.fixed ?? []) this.place(def, parent, def.build(createRng(x * 31 + z)), x, z, rot);
   }
 
-  private placeScattered(def: PropDef, rng: Rng): void {
+  private placeScattered(def: PropDef, rng: Rng, parent: THREE.Object3D): void {
     const [minR, maxR] = def.band ?? [15, 85];
     let placed = 0;
     for (let attempt = 0; attempt < def.count * 20 && placed < def.count; attempt++) {
@@ -141,7 +145,7 @@ export class World {
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (this.isCrowded(x, z, def.collider + 1.5)) continue;
-      this.place(def, def.build(rng), x, z, rng() * Math.PI * 2);
+      this.place(def, parent, def.build(rng), x, z, rng() * Math.PI * 2);
       placed++;
     }
   }
@@ -150,10 +154,10 @@ export class World {
     return this.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r);
   }
 
-  private place(def: PropDef, obj: THREE.Object3D, x: number, z: number, rotY: number): void {
+  private place(def: PropDef, parent: THREE.Object3D, obj: THREE.Object3D, x: number, z: number, rotY: number): void {
     obj.position.set(x, heightAt(x, z) - 0.05, z);
     obj.rotation.y = rotY;
-    this.scene.add(obj);
+    parent.add(obj);
     if (def.collider > 0) this.colliders.push({ x, z, r: def.collider });
   }
 
